@@ -99,15 +99,19 @@ final class CuraPage {
         WebElement dateField = visible(DATE);
         WebElement commentField = visible(By.id("txt_comment"));
         // Fill the text controls without opening the date picker over the form.
-        commentField.sendKeys(comment);
+        fill(dateField, date);
+        fill(commentField, comment);
+        activate(visible(BOOK));
+        visible(CONFIRMATION);
+    }
+
+    private void fill(WebElement field, String value) {
         ((JavascriptExecutor) browser).executeScript("""
                 arguments[0].value = arguments[1];
                 arguments[0].dispatchEvent(new Event('input', {bubbles: true}));
                 arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
-                """, dateField, date);
-        wait.until(ExpectedConditions.domPropertyToBe(dateField, "value", date));
-        activate(visible(BOOK));
-        visible(CONFIRMATION);
+                """, field, value);
+        wait.until(ExpectedConditions.domPropertyToBe(field, "value", value));
     }
 
     String confirmationTitle() {
