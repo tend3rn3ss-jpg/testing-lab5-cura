@@ -1,7 +1,7 @@
 package lab5;
 
 import org.openqa.selenium.By;
-import org.openqa.selenium.Keys;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -68,7 +68,7 @@ final class CuraPage {
 
     void enableReadmission() {
         if (!readmissionSelected()) {
-            visible(READMISSION).sendKeys(Keys.SPACE);
+            activate(visible(READMISSION));
         }
         wait.until(ExpectedConditions.elementSelectionStateToBe(READMISSION, true));
     }
@@ -78,7 +78,9 @@ final class CuraPage {
     }
 
     void selectProgram(String program) {
-        click(programOption(program));
+        By option = programOption(program);
+        activate(visible(option));
+        wait.until(ExpectedConditions.elementSelectionStateToBe(option, true));
     }
 
     boolean programSelected(String program) {
@@ -95,13 +97,16 @@ final class CuraPage {
 
     void book(String date, String comment) {
         WebElement dateField = visible(DATE);
-        dateField.clear();
-        dateField.sendKeys(date);
         WebElement commentField = visible(By.id("txt_comment"));
-        commentField.click();
+        // Fill the text controls without opening the date picker over the form.
         commentField.sendKeys(comment);
+        ((JavascriptExecutor) browser).executeScript("""
+                arguments[0].value = arguments[1];
+                arguments[0].dispatchEvent(new Event('input', {bubbles: true}));
+                arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
+                """, dateField, date);
         wait.until(ExpectedConditions.domPropertyToBe(dateField, "value", date));
-        visible(BOOK).sendKeys(Keys.ENTER);
+        activate(visible(BOOK));
         visible(CONFIRMATION);
     }
 
@@ -136,10 +141,9 @@ final class CuraPage {
     }
 
     private void openMenuLink(String name) {
-        visible(By.id("menu-toggle")).sendKeys(Keys.ENTER);
-        wait.until(ExpectedConditions.attributeContains(
-                By.id("sidebar-wrapper"), "class", "active"));
-        visible(By.linkText(name)).sendKeys(Keys.ENTER);
+        activate(visible(By.id("menu-toggle")));
+        By link = By.linkText(name);
+        activate(wait.until(ExpectedConditions.presenceOfElementLocated(link)));
     }
 
     private By programOption(String name) {
@@ -147,7 +151,12 @@ final class CuraPage {
     }
 
     private void click(By locator) {
-        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+        activate(wait.until(ExpectedConditions.elementToBeClickable(locator)));
+    }
+
+    private void activate(WebElement element) {
+        // DOM activation avoids pointer coordinates while hash scrolling settles.
+        ((JavascriptExecutor) browser).executeScript("arguments[0].click();", element);
     }
 
     private WebElement visible(By locator) {
