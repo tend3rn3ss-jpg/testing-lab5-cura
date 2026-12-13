@@ -16,7 +16,8 @@ final class CuraPage {
     static final String DEMO_PASSWORD = "ThisIsNotAPassword";
     private static final By LOGIN = By.id("login");
     private static final By FORM = By.id("appointment");
-    private static final By SUMMARY = By.id("summary");
+    private static final By CONFIRMATION =
+            By.xpath("//h2[normalize-space()='Appointment Confirmation']");
     private static final By HISTORY = By.id("history");
     private static final By DATE = By.id("txt_visit_date");
     private static final By BOOK = By.id("btn-book-appointment");
@@ -67,8 +68,9 @@ final class CuraPage {
 
     void enableReadmission() {
         if (!readmissionSelected()) {
-            click(READMISSION);
+            visible(READMISSION).sendKeys(Keys.SPACE);
         }
+        wait.until(ExpectedConditions.elementSelectionStateToBe(READMISSION, true));
     }
 
     boolean readmissionSelected() {
@@ -94,14 +96,17 @@ final class CuraPage {
     void book(String date, String comment) {
         WebElement dateField = visible(DATE);
         dateField.clear();
-        dateField.sendKeys(date, Keys.TAB);
-        visible(By.id("txt_comment")).sendKeys(comment);
-        submitAppointment();
-        visible(SUMMARY);
+        dateField.sendKeys(date);
+        WebElement commentField = visible(By.id("txt_comment"));
+        commentField.click();
+        commentField.sendKeys(comment);
+        wait.until(ExpectedConditions.domPropertyToBe(dateField, "value", date));
+        visible(BOOK).sendKeys(Keys.ENTER);
+        visible(CONFIRMATION);
     }
 
     String confirmationTitle() {
-        return visible(By.cssSelector("#summary h2")).getText();
+        return visible(CONFIRMATION).getText();
     }
 
     List<String> confirmationValues() {
@@ -131,10 +136,10 @@ final class CuraPage {
     }
 
     private void openMenuLink(String name) {
-        click(By.id("menu-toggle"));
+        visible(By.id("menu-toggle")).sendKeys(Keys.ENTER);
         wait.until(ExpectedConditions.attributeContains(
                 By.id("sidebar-wrapper"), "class", "active"));
-        click(By.linkText(name));
+        visible(By.linkText(name)).sendKeys(Keys.ENTER);
     }
 
     private By programOption(String name) {
